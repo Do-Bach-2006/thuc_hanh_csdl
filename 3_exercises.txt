@@ -1,0 +1,88 @@
+/*
+BỘ BÀI TẬP THỰC HÀNH MYSQL (MEDIUM - HARD)
+Chủ đề: ETL, Transaction, Optimization
+*/
+
+-- =============================================================
+-- PHẦN 1: IMPORT & LÀM SẠCH DỮ LIỆU (ETL)
+-- =============================================================
+
+-- Câu 1: Backup & Restore
+-- Thực hiện backup database `UniversityDB` ra file .sql. 
+-- Sau đó tạo DB mới `UniversityDB_Test` và restore dữ liệu vào đó.
+
+-- Câu 2: Staging Table & Import
+-- Tạo bảng `students_staging` (toàn bộ cột kiểu VARCHAR).
+-- Import 1000 dòng từ file `raw_students.csv` vào bảng này.
+
+-- Câu 3: Data Transformation
+-- Viết câu lệnh chuyển dữ liệu từ `students_staging` sang `Students`:
+-- 1. Chuẩn hóa giới tính: 'Nam'/'M' -> 'Male', 'Nu'/'F' -> 'Female'.
+-- 2. Chuẩn hóa ngày sinh về định dạng chuẩn YYYY-MM-DD.
+-- 3. Tạo email trường: student_code + '@uni.edu.vn'.
+
+-- =============================================================
+-- PHẦN 2: LOGIC & RÀNG BUỘC
+-- =============================================================
+
+-- Câu 4: Check Constraints Procedure
+-- Viết Procedure `sp_check_integrity` quét bảng Enrollments.
+-- Báo cáo các bản ghi có `score` < 0 hoặc > 10.
+
+-- Câu 5: Business Logic Trigger
+-- Viết Trigger `BEFORE UPDATE` trên bảng Enrollments.
+-- Tự động cập nhật `status`:
+-- Nếu score >= 5.0 -> 'Passed', ngược lại -> 'Failed'.
+-- Nếu score IS NULL -> Giữ nguyên 'Registered'.
+
+-- Câu 6: Advanced Validation Trigger
+-- Viết Trigger `BEFORE INSERT` vào bảng `Schedules`.
+-- Ngăn chặn trùng phòng: Không được có 2 lớp học cùng Phòng + Thứ (1-7) + Giao nhau về tiết học (Start -> Start + Total).
+
+-- =============================================================
+-- PHẦN 3: TRANSACTION & BÁO CÁO
+-- =============================================================
+
+-- Câu 7: Transaction Đăng ký học phần
+-- Viết Procedure `sp_register_course(student_id, section_id)`:
+-- 1. START TRANSACTION.
+-- 2. Kiểm tra sĩ số lớp (COUNT trong Enrollments vs max_capacity).
+-- 3. Nếu đầy -> ROLLBACK & Báo lỗi.
+-- 4. Nếu chưa đầy -> INSERT vào Enrollments -> COMMIT.
+
+-- Câu 8: Báo cáo xếp hạng (CTE & Window Function)
+-- Tìm Top 3 sinh viên có điểm trung bình cao nhất của mỗi môn học.
+-- Sử dụng DENSE_RANK().
+
+-- Câu 9: Phân tích môn học khó
+-- Thống kê Mã môn, Tên môn, Số lượng SV đăng ký, Số lượng rớt, Tỷ lệ rớt (%).
+-- Sắp xếp giảm dần theo tỷ lệ rớt.
+
+-- Câu 10: Archive Data
+-- Viết Procedure di chuyển các lớp học phần (CourseSections) cũ (trước năm 2023) sang bảng `CourseSections_Archive`.
+-- Sử dụng Transaction để đảm bảo an toàn khi DELETE dữ liệu gốc.
+
+-- =============================================================
+-- PHẦN 4: HIỆU NĂNG & DỮ LIỆU LỚN
+-- =============================================================
+
+-- Câu 11: Performance Tuning (Index & Mock Data)
+-- Mục tiêu: Đo lường tốc độ truy vấn trên bảng lớn và hiệu quả của Index.
+
+-- Bước 1: Giả lập dữ liệu lớn (Mock Data)
+-- Viết Procedure `sp_mock_enrollments(IN p_rows INT)` để chèn tự động `p_rows` (ví dụ: 500,000 dòng) 
+-- dữ liệu giả vào bảng `Enrollments`.
+-- Gợi ý: Dùng vòng lặp WHILE, chèn ngẫu nhiên student_id và section_id, đảm bảo tồn tại và tránh trùng UNIQUE (student_id, section_id).
+
+-- Bước 2: Đo tốc độ khi CHƯA có Index
+-- Chạy truy vấn: SELECT * FROM Enrollments WHERE student_id = 100;
+-- Ghi lại thời gian thực thi (Duration).
+-- Dùng `EXPLAIN` để xem type (dự kiến là ALL - Full Table Scan).
+
+-- Bước 3: Tối ưu hóa
+-- Tạo Index trên cột `student_id`.
+-- Chạy lại truy vấn trên và ghi lại thời gian.
+-- Dùng `EXPLAIN` kiểm tra lại (dự kiến type là REF).
+
+-- Bước 4: Clean up
+-- Xóa Index và dữ liệu giả sau khi test xong.
